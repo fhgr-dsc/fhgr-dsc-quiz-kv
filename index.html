@@ -1,0 +1,382 @@
+<!-- Finde deinen Bachelor: Interaktiver Entscheidungsbaum -->
+<!-- Einfügen als "Individuelles HTML"-Block in WordPress/Gutenberg -->
+
+<div id="fhgr-quiz-root">
+<style>
+  #fhgr-quiz-root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 680px; margin: 2rem auto; }
+  #fhgr-quiz-root * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .fq-card { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 2rem; transition: opacity 0.3s ease, transform 0.3s ease; }
+  .fq-card.fq-fade-out { opacity: 0; transform: translateY(-8px); }
+  .fq-card.fq-fade-in { opacity: 0; transform: translateY(8px); }
+
+  .fq-step { font-size: 13px; color: #888; margin-bottom: 0.75rem; letter-spacing: 0.02em; }
+
+  .fq-question { font-size: 1.25rem; font-weight: 600; color: #1a1a1a; line-height: 1.4; margin-bottom: 1.5rem; }
+
+  .fq-options { display: flex; flex-direction: column; gap: 0.625rem; }
+
+  .fq-btn { display: block; width: 100%; padding: 0.875rem 1.25rem; border: 1.5px solid #d0d0d0; border-radius: 8px; background: #fafafa; color: #333; font-size: 1rem; font-weight: 500; text-align: left; cursor: pointer; transition: all 0.15s ease; line-height: 1.4; }
+  .fq-btn:hover { border-color: #0F6E56; background: #E1F5EE; color: #085041; }
+  .fq-btn:active { transform: scale(0.985); }
+
+  .fq-btn-label { display: block; font-weight: 600; }
+  .fq-btn-hint { display: block; font-size: 0.85rem; font-weight: 400; color: #666; margin-top: 2px; }
+  .fq-btn:hover .fq-btn-hint { color: #0F6E56; }
+
+  .fq-path { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-bottom: 1rem; }
+  .fq-path-dot { width: 8px; height: 8px; border-radius: 50%; background: #d0d0d0; transition: background 0.3s; }
+  .fq-path-dot.fq-active { background: #0F6E56; }
+
+  .fq-result-badge { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 10px; border-radius: 4px; margin-bottom: 1rem; }
+  .fq-badge-dsc { background: #E1F5EE; color: #085041; }
+  .fq-badge-boek { background: #E6F1FB; color: #0C447C; }
+  .fq-badge-wing { background: #FAEEDA; color: #633806; }
+  .fq-badge-winf { background: #EEEDFE; color: #3C3489; }
+  .fq-badge-cta { background: #F1EFE8; color: #444; }
+
+  .fq-result-title { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; margin-bottom: 0.5rem; line-height: 1.3; }
+  .fq-result-reason { font-size: 0.95rem; color: #0F6E56; font-weight: 500; margin-bottom: 1rem; font-style: italic; }
+  .fq-result-desc { font-size: 0.95rem; color: #444; line-height: 1.65; margin-bottom: 1.5rem; }
+
+  .fq-result-link { display: inline-block; padding: 0.75rem 1.5rem; background: #0F6E56; color: #fff; font-size: 0.95rem; font-weight: 600; border-radius: 8px; text-decoration: none; transition: background 0.15s; }
+  .fq-result-link:hover { background: #085041; color: #fff; text-decoration: none; }
+
+  .fq-restart { display: inline-block; margin-top: 1rem; margin-left: 0.5rem; padding: 0.75rem 1.5rem; background: transparent; border: 1.5px solid #d0d0d0; color: #666; font-size: 0.95rem; font-weight: 500; border-radius: 8px; cursor: pointer; transition: all 0.15s; }
+  .fq-restart:hover { border-color: #888; color: #333; }
+
+  .fq-back { display: inline-block; font-size: 0.85rem; color: #888; cursor: pointer; margin-bottom: 1rem; transition: color 0.15s; }
+  .fq-back:hover { color: #333; }
+
+  @media (max-width: 480px) {
+    .fq-card { padding: 1.25rem; }
+    .fq-question { font-size: 1.1rem; }
+    .fq-result-title { font-size: 1.25rem; }
+  }
+</style>
+
+<div class="fq-card" id="fq-card"></div>
+
+<script>
+(function() {
+  var tree = {
+    q1: {
+      question: "Interessiert dich, wie Produkte und Dienstleistungen entstehen und zur Kundschaft kommen?",
+      options: [
+        { label: "Sehr", next: "q2" },
+        { label: "Weniger", next: "q5" }
+      ]
+    },
+    q2: {
+      question: "Willst du diese Abläufe verbessern, digitalisieren und verantworten?",
+      options: [
+        { label: "Ja", next: "r_dsc_core" },
+        { label: "Weniger", next: "q3" }
+      ]
+    },
+    q3: {
+      question: "Willst du die Technik dahinter selber konstruieren und entwickeln?",
+      options: [
+        { label: "Ja", next: "r_wing" },
+        { label: "Weniger", next: "q4" }
+      ]
+    },
+    q4: {
+      question: "Willst du die IT-Systeme dafür selber programmieren?",
+      options: [
+        { label: "Ja", next: "r_winf" },
+        { label: "Weniger", next: "r_dsc_tech" }
+      ]
+    },
+    q5: {
+      question: "Willst du mit Finanzen, Zahlen und Controlling arbeiten?",
+      options: [
+        { label: "Ja", next: "q6" },
+        { label: "Weniger", next: "q9" }
+      ]
+    },
+    q6: {
+      question: "Willst du das auf einer Bank oder Versicherung machen?",
+      options: [
+        { label: "Ja", next: "r_banking" },
+        { label: "Nein", next: "q7" }
+      ]
+    },
+    q7: {
+      question: "Willst du, dass Zahlen und Analysen dein Hauptwerkzeug sind?",
+      options: [
+        { label: "Ja", next: "q8" },
+        { label: "Nein", next: "r_gm" }
+      ]
+    },
+    q8: {
+      question: "Sollen es primär finanzielle Zahlen sein?",
+      options: [
+        { label: "Ja", next: "r_accounting" },
+        { label: "Nein", next: "q8b" }
+      ]
+    },
+    q8b: {
+      question: "Willst du anspruchsvollere Datenanalysen machen können?",
+      options: [
+        { label: "Ja", next: "r_dsc_data" },
+        { label: "Nein", next: "r_gm" }
+      ]
+    },
+    q9: {
+      question: "Willst du kreativ arbeiten, Marken aufbauen, Kunden erreichen?",
+      options: [
+        { label: "Ja", next: "q10" },
+        { label: "Weniger", next: "q11" }
+      ]
+    },
+    q10: {
+      question: "Eher Kommunikation und Werbung — oder Vertrieb und Distribution?",
+      options: [
+        { label: "Werbung & Kommunikation", next: "r_marketing" },
+        { label: "Vertrieb & Distribution", next: "r_dsc_vertrieb" }
+      ]
+    },
+    q11: {
+      question: "Willst du viel mit Menschen arbeiten?",
+      options: [
+        { label: "Ja", next: "q12" },
+        { label: "Weniger", next: "q14" }
+      ]
+    },
+    q12: {
+      question: "Willst du in einer HR-Abteilung arbeiten?",
+      options: [
+        { label: "Ja", next: "r_hr" },
+        { label: "Weniger", next: "q13" }
+      ]
+    },
+    q13: {
+      question: "Willst du dich primär auf das Führen von Menschen spezialisieren?",
+      options: [
+        { label: "Ja", next: "r_leadership" },
+        { label: "Nein", next: "q15" }
+      ]
+    },
+    q14: {
+      question: "Willst du international arbeiten?",
+      options: [
+        { label: "Ja", next: "q14b" },
+        { label: "Nein", next: "r_beratung" }
+      ]
+    },
+    q14b: {
+      question: "Eher internationaler Handel und Lieferketten — oder interkulturelles General Management?",
+      options: [
+        { label: "Lieferketten & Handel", next: "r_dsc_intl" },
+        { label: "General Management", next: "r_intl" }
+      ]
+    },
+    q15: {
+      question: "Willst du schnell Projekt- oder Teamverantwortung übernehmen?",
+      options: [
+        { label: "Ja", next: "r_dsc_lead" },
+        { label: "Weniger", next: "q16" }
+      ]
+    },
+    q16: {
+      question: "Willst du Verhandlungen führen?",
+      options: [
+        { label: "Ja", next: "r_dsc_verhandlung" },
+        { label: "Weniger", next: "r_gm" }
+      ]
+    }
+  };
+
+  var results = {
+    r_dsc_core: {
+      badge: "dsc", title: "Digital Supply Chain Management",
+      reason: "Du willst Abläufe verbessern, digitalisieren und verantworten — genau darum geht es bei DSC.",
+      desc: "BSc in Betriebsökonomie an der FH Graubünden. Berufsbegleitend in 4 Jahren, studierbar in Chur oder Zürich. CIPS-akkreditiert, mit Lean Six Sigma Green Belt und Unternehmensprojekten. Absolvent:innen verdienen beim Abschluss durchschnittlich CHF 96'590.",
+      link: "https://www.fhgr.ch/dsc", linkText: "Mehr erfahren"
+    },
+    r_dsc_tech: {
+      badge: "dsc", title: "Digital Supply Chain Management",
+      reason: "Du willst Technologie nicht selber bauen, sondern Anforderungen definieren, Systeme auswählen und Prozesse damit verbessern.",
+      desc: "Im DSC-Studium lernst du, digitale Werkzeuge (ERP, Analytics, Automatisierung) gezielt einzusetzen — ohne selber zu programmieren. Du wirst zur Schnittstelle zwischen Technik und Business.",
+      link: "https://www.fhgr.ch/dsc", linkText: "Mehr erfahren"
+    },
+    r_dsc_data: {
+      badge: "dsc", title: "Digital Supply Chain Management",
+      reason: "Du willst mit Daten arbeiten — aber nicht nur Finanzkennzahlen, sondern Nachfrageprognosen, Bestandsoptimierung und Prozessanalysen.",
+      desc: "DSC verbindet Datenanalyse mit operativen Entscheidungen: Demand Forecasting, Bestandsmanagement, Lieferantenperformance. Du arbeitest mit realen Unternehmensdaten und lernst, datenbasiert zu optimieren.",
+      link: "https://www.fhgr.ch/dsc", linkText: "Mehr erfahren"
+    },
+    r_dsc_vertrieb: {
+      badge: "dsc", title: "Digital Supply Chain Management",
+      reason: "Distribution und Vertriebslogistik sind Kernthemen der Supply Chain — vom Lager bis zur letzten Meile.",
+      desc: "Im DSC-Studium lernst du, wie Produkte effizient zum Kunden kommen: Distributionsplanung, Lagerlogistik, E-Commerce-Fulfillment und Handelslogistik.",
+      link: "https://www.fhgr.ch/dsc", linkText: "Mehr erfahren"
+    },
+    r_dsc_intl: {
+      badge: "dsc", title: "Digital Supply Chain Management",
+      reason: "Internationale Lieferketten und globaler Handel — das ist Supply Chain Management in seiner ganzen Breite.",
+      desc: "DSC an der FH Graubünden ist als einziger deutschsprachiger Bachelor weltweit CIPS-akkreditiert. Du lernst globale Beschaffung, internationale Logistik und Handelsmanagement mit einer Zertifizierung, die in 150 Ländern anerkannt ist.",
+      link: "https://www.fhgr.ch/dsc", linkText: "Mehr erfahren"
+    },
+    r_dsc_lead: {
+      badge: "dsc", title: "Digital Supply Chain Management",
+      reason: "100% der DSC-Absolvierenden tragen beim Abschluss Projektverantwortung, 50% bereits Personalverantwortung.",
+      desc: "Das DSC-Studium bereitet dich gezielt auf Führungsrollen in Operations, Einkauf und Projektmanagement vor — mit realen Unternehmensprojekten ab dem ersten Semester. Durchschnittliches Einstiegsgehalt: CHF 96'590.",
+      link: "https://www.fhgr.ch/dsc", linkText: "Mehr erfahren"
+    },
+    r_dsc_verhandlung: {
+      badge: "dsc", title: "Digital Supply Chain Management",
+      reason: "Einkaufsverhandlungen sind eine Kernkompetenz im Supply Chain Management — und im DSC-Studium ein zentrales Thema.",
+      desc: "Du lernst strategischen Einkauf, Lieferantenmanagement und Verhandlungsführung mit internationaler CIPS-Zertifizierung. Viele DSC-Absolvent:innen arbeiten im strategischen Einkauf.",
+      link: "https://www.fhgr.ch/dsc", linkText: "Mehr erfahren"
+    },
+    r_wing: {
+      badge: "wing", title: "Wirtschaftsingenieurwesen",
+      reason: "Du willst Technik selber konstruieren und entwickeln — und dabei Business verstehen.",
+      desc: "WING kombiniert Ingenieurwissenschaften (Physik, Mechanik, Elektrotechnik) mit Betriebswirtschaft. Angeboten u.\u00a0a. an ZHAW, FHNW, HSLU und OST. Tipp: Vorkurse in Mathe und Physik einplanen.",
+      link: "https://blog.fhgr.ch/dsc/bachelor-wirtschaftsingenieur-oder-supply-chain/", linkText: "WING vs. DSC vergleichen"
+    },
+    r_winf: {
+      badge: "winf", title: "Wirtschaftsinformatik",
+      reason: "Du willst IT-Systeme selber programmieren und die Schnittstelle zwischen IT und Business besetzen.",
+      desc: "Wirtschaftsinformatik verbindet Programmierung, Datenbanken und Systemarchitektur mit BWL. Angeboten u.\u00a0a. an ZHAW, FHNW, HSLU und BFH. Starker Arbeitsmarkt: Der Schweiz fehlen bis 2030 rund 38'000 ICT-Fachkräfte.",
+      link: null, linkText: null
+    },
+    r_banking: {
+      badge: "boek", title: "BÖK Banking & Finance",
+      reason: "Banken und Versicherungen sind dein Ziel — hier bist du richtig.",
+      desc: "Betriebsökonomie mit Vertiefung Banking & Finance an Fachhochschulen wie ZHAW oder HWZ. Fokus auf Finanzanalyse, Vermögensverwaltung und Finanzmarktregulierung.",
+      link: null, linkText: null
+    },
+    r_accounting: {
+      badge: "boek", title: "BÖK Accounting & Controlling",
+      reason: "Finanzielle Zahlen sind dein Element — Controlling, Revision, Treuhand.",
+      desc: "Betriebsökonomie mit Vertiefung Accounting, Controlling & Auditing. Stabiler Arbeitsmarkt mit klaren Karrierestufen in der Schweiz.",
+      link: null, linkText: null
+    },
+    r_marketing: {
+      badge: "boek", title: "BÖK Marketing",
+      reason: "Kommunikation, Markenführung und Werbung — du willst die Aussenwirkung gestalten.",
+      desc: "Betriebsökonomie mit Vertiefung Marketing oder Digital Marketing. Typische Berufsfelder: Marketingmanagement, Kommunikation, Produktmanagement, E-Commerce.",
+      link: null, linkText: null
+    },
+    r_hr: {
+      badge: "boek", title: "BÖK HR / Personal",
+      reason: "Die HR-Abteilung ist dein Ziel — Personalführung, Arbeitsrecht, Talentmanagement.",
+      desc: "Betriebsökonomie mit Vertiefung Human Resource Management. Passt, wenn du Personalverantwortung in grösseren Unternehmen anstrebst.",
+      link: null, linkText: null
+    },
+    r_leadership: {
+      badge: "boek", title: "BÖK Leadership",
+      reason: "Du willst dich auf das Führen von Menschen und Organisationen spezialisieren.",
+      desc: "Betriebsökonomie mit Vertiefung Leadership & Management. Fokus auf Führungskompetenzen, Change Management und strategische Unternehmensführung.",
+      link: null, linkText: null
+    },
+    r_intl: {
+      badge: "boek", title: "BÖK International Management",
+      reason: "Interkulturelles Management und internationale Unternehmensführung sind dein Ding.",
+      desc: "Betriebsökonomie mit Vertiefung International Management. Fokus auf interkulturelle Zusammenarbeit, internationalen Handel und Fremdsprachen.",
+      link: null, linkText: null
+    },
+    r_gm: {
+      badge: "boek", title: "BÖK General Management",
+      reason: "Du willst breit aufgestellt sein und dich noch nicht festlegen.",
+      desc: "Betriebsökonomie ohne spezifische Vertiefung. Maximale Flexibilität — aber auch weniger Differenzierung am Arbeitsmarkt. Nutze das Grundstudium, um herauszufinden, was dich begeistert.",
+      link: null, linkText: null
+    },
+    r_beratung: {
+      badge: "cta", title: "Noch unsicher? Lass uns reden.",
+      reason: "Manchmal hilft ein persönliches Gespräch mehr als ein Flowchart.",
+      desc: "Schreib mir direkt — ich helfe dir, den richtigen Weg zu finden. Kein Verkaufsgespräch, sondern eine ehrliche Einschätzung, welcher Studiengang zu dir passt.",
+      link: "mailto:dsc@fhgr.ch?subject=Studienberatung%20nach%20KV", linkText: "dsc@fhgr.ch kontaktieren"
+    }
+  };
+
+  var history = [];
+  var card = document.getElementById('fq-card');
+  var totalSteps = 5;
+
+  function render(nodeId) {
+    var node = tree[nodeId];
+    if (!node) {
+      renderResult(nodeId);
+      return;
+    }
+
+    var stepNum = history.length + 1;
+    var dots = '';
+    for (var i = 0; i < totalSteps; i++) {
+      dots += '<div class="fq-path-dot' + (i < stepNum ? ' fq-active' : '') + '"></div>';
+    }
+
+    var html = '';
+    if (history.length > 0) {
+      html += '<span class="fq-back" onclick="fqQuiz.back()">← Zurück</span>';
+    }
+    html += '<div class="fq-path">' + dots + '</div>';
+    html += '<div class="fq-step">Frage ' + stepNum + '</div>';
+    html += '<div class="fq-question">' + node.question + '</div>';
+    html += '<div class="fq-options">';
+    for (var i = 0; i < node.options.length; i++) {
+      var opt = node.options[i];
+      html += '<button class="fq-btn" onclick="fqQuiz.go(\'' + nodeId + '\',\'' + opt.next + '\')">';
+      html += '<span class="fq-btn-label">' + opt.label + '</span>';
+      if (opt.hint) html += '<span class="fq-btn-hint">' + opt.hint + '</span>';
+      html += '</button>';
+    }
+    html += '</div>';
+
+    transition(html);
+  }
+
+  function renderResult(resultId) {
+    var r = results[resultId];
+    if (!r) return;
+
+    var html = '';
+    html += '<span class="fq-back" onclick="fqQuiz.back()">← Zurück</span>';
+    html += '<div class="fq-result-badge fq-badge-' + r.badge + '">Dein Ergebnis</div>';
+    html += '<div class="fq-result-title">' + r.title + '</div>';
+    html += '<div class="fq-result-reason">' + r.reason + '</div>';
+    html += '<div class="fq-result-desc">' + r.desc + '</div>';
+
+    if (r.link) {
+      html += '<a class="fq-result-link" href="' + r.link + '" target="_blank">' + r.linkText + '</a>';
+    }
+    html += '<button class="fq-restart" onclick="fqQuiz.restart()">Nochmal starten</button>';
+
+    transition(html);
+  }
+
+  function transition(html) {
+    card.classList.add('fq-fade-out');
+    setTimeout(function() {
+      card.innerHTML = html;
+      card.classList.remove('fq-fade-out');
+      card.classList.add('fq-fade-in');
+      setTimeout(function() { card.classList.remove('fq-fade-in'); }, 20);
+    }, 250);
+  }
+
+  window.fqQuiz = {
+    go: function(fromId, toId) {
+      history.push(fromId);
+      render(toId);
+    },
+    back: function() {
+      if (history.length > 0) {
+        var prev = history.pop();
+        render(prev);
+      }
+    },
+    restart: function() {
+      history = [];
+      render('q1');
+    }
+  };
+
+  render('q1');
+})();
+</script>
+</div>
